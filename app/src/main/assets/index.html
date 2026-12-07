@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ABANDONED HOSPITAL</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #141817; color: #eef3f2;
+      font-family: system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #glcanvas { display: block; width: 100%; height: 100%; }
+
+    #blood-vignette {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0;
+      background: radial-gradient(circle at center, transparent 48%, rgba(135, 10, 14, 0.8) 100%);
+      transition: opacity 0.12s linear;
+    }
+    #jumpscare-flash {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0;
+      background: rgba(180, 14, 18, 0.65);
+    }
+    #jumpscare-flash.active { opacity: 1; animation: strobe 0.12s infinite; }
+    @keyframes strobe { 0% { opacity: 0.9; } 50% { opacity: 0.2; } 100% { opacity: 0.95; } }
+
+    #locker-overlay {
+      position: fixed; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(8, 12, 13, 0.92) 0px,
+        rgba(8, 12, 13, 0.92) 34px,
+        transparent 34px,
+        transparent 52px
+      );
+      box-shadow: inset 0 0 80px #000;
+    }
+    #bed-overlay {
+      position: fixed; inset: 0; pointer-events: none;
+      border-top: 38px solid rgba(12, 16, 17, 0.9);
+      border-left: 14px solid rgba(12, 16, 17, 0.72);
+      border-right: 14px solid rgba(12, 16, 17, 0.72);
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.78);
+    }
+
+    #crosshair {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.65); pointer-events: none;
+      transition: transform 0.15s, background 0.15s;
+    }
+    #crosshair.active {
+      width: 12px; height: 12px; background: rgba(96, 255, 224, 0.95);
+      box-shadow: 0 0 12px rgba(96, 255, 224, 0.8);
+    }
+
+    #top-hud {
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10;
+    }
+    .hud-card {
+      background: rgba(12, 18, 19, 0.74); border: 1px solid rgba(125, 190, 182, 0.28);
+      border-radius: 10px; padding: 8px 12px; backdrop-filter: blur(6px);
+      max-width: 58vw;
+    }
+    #floor-badge { font-size: 11px; letter-spacing: 1.3px; color: #74e8d4; font-weight: 700; }
+    #objective-text { font-size: 12px; color: #e4eceb; margin-top: 2px; line-height: 1.3; }
+    #inv-strip { font-size: 11px; color: #f6c46d; margin-top: 4px; font-weight: 600; }
+
+    #btn-pause {
+      pointer-events: auto; background: rgba(14, 20, 22, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.32); color: #fff;
+      border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: 13px;
+      letter-spacing: 1px;
+    }
+
+    #vitals-hud {
+      position: fixed; left: 18px; bottom: 158px; pointer-events: none; z-index: 10;
+      background: rgba(10, 15, 16, 0.62); padding: 8px 12px; border-radius: 10px;
+      border-left: 3px solid #6fe6d0;
+    }
+    .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .bar-icon { font-size: 14px; width: 18px; text-align: center; }
+    .bar-track { width: 112px; height: 8px; background: rgba(255,255,255,0.2); border-radius: 4px; overflow: hidden; }
+    #battery-fill { height: 100%; width: 100%; background: #f2f6f5; transition: width 0.15s; }
+    #stamina-fill { height: 100%; width: 100%; background: #4de0b8; transition: width 0.1s; }
+    #health-val { font-size: 22px; font-weight: 800; color: #f4f7f6; letter-spacing: 0.5px; text-shadow: 0 2px 6px #000; }
+
+    #toast {
+      position: fixed; top: 84px; left: 50%; transform: translateX(-50%);
+      background: rgba(12, 18, 20, 0.92); border: 1px solid rgba(114, 232, 212, 0.5);
+      color: #f0f6f5; padding: 9px 16px; border-radius: 8px; font-size: 13px;
+      text-align: center; max-width: 84vw; opacity: 0; pointer-events: none;
+      transition: opacity 0.25s; z-index: 15;
+    }
+    #toast.visible { opacity: 1; }
+
+    #interact-label {
+      position: fixed; left: 50%; top: 56%; transform: translateX(-50%);
+      font-size: 13px; font-weight: 700; letter-spacing: 1.2px; color: #72f5dc;
+      text-shadow: 0 2px 6px #000; pointer-events: none; z-index: 10;
+    }
+
+    #look-zone { position: fixed; top: 0; right: 0; width: 58%; height: 100%; z-index: 4; }
+    #joystick-zone {
+      position: fixed; left: 22px; bottom: 24px; width: 120px; height: 120px;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(140, 210, 200, 0.36); z-index: 12;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #joystick-knob {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(132, 235, 218, 0.52); border: 2px solid rgba(255, 255, 255, 0.72);
+      pointer-events: none;
+    }
+
+    #action-pad {
+      position: fixed; right: 18px; bottom: 22px; z-index: 12;
+      display: grid; grid-template-columns: repeat(2, 62px); gap: 10px;
+    }
+    .act-btn {
+      width: 62px; height: 62px; border-radius: 50%;
+      background: rgba(14, 21, 23, 0.8); border: 1.5px solid rgba(150, 210, 204, 0.42);
+      color: #e6f2f0; font-size: 10px; font-weight: 800; letter-spacing: 0.6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .act-btn.active { border-color: #6ff7de; background: rgba(34, 96, 88, 0.85); color: #fff; }
+    #btn-interact { border-color: rgba(255, 190, 92, 0.5); opacity: 0.6; }
+    #btn-interact.ready { opacity: 1; border-color: #6ff7de; background: rgba(22, 92, 82, 0.92); box-shadow: 0 0 16px rgba(90, 255, 220, 0.45); }
+
+    .modal {
+      position: fixed; inset: 0; background: rgba(8, 12, 13, 0.86);
+      display: flex; align-items: center; justify-content: center; z-index: 30;
+      padding: 20px;
+    }
+    .hidden { display: none !important; }
+    .modal-box {
+      background: #10191b; border: 1px solid #315450; border-radius: 14px;
+      padding: 20px; width: 100%; max-width: 340px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    }
+    .modal-title { font-size: 15px; font-weight: 800; color: #7ae8d4; margin-bottom: 12px; letter-spacing: 1px; }
+    #keypad-display {
+      font-family: monospace; font-size: 28px; letter-spacing: 8px;
+      background: #070d0e; padding: 10px; border-radius: 8px; border: 1px solid #2b4a46;
+      margin-bottom: 12px; color: #7fffe6;
+    }
+    .kp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .kp-key, .fuse-switch, .modal-btn, .elev-btn {
+      background: #19292c; border: 1px solid #3c635f; color: #eef7f6;
+      padding: 14px 8px; border-radius: 8px; font-size: 15px; font-weight: 700;
+    }
+    .fuse-row { display: flex; gap: 10px; justify-content: center; margin: 14px 0; }
+    .fuse-switch { flex: 1; font-size: 18px; }
+    .elev-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    #note-body { text-align: left; font-size: 14px; line-height: 1.55; color: #e0e8e7; margin-bottom: 16px; background: #182221; padding: 14px; border-radius: 8px; }
+    #death-screen h1 { color: #e22c2c; font-size: 32px; letter-spacing: 3px; margin: 0 0 10px; }
+  </style>
+</head>
+<body>
+  <canvas id="glcanvas"></canvas>
+  <div id="locker-overlay" class="hidden"></div>
+  <div id="bed-overlay" class="hidden"></div>
+  <div id="blood-vignette"></div>
+  <div id="jumpscare-flash"></div>
+  <div id="crosshair"></div>
+  <div id="interact-label"></div>
+  <div id="toast"></div>
+
+  <div id="top-hud">
+    <div class="hud-card">
+      <div id="floor-badge">FLOOR 1 • RECEPTION, WARDS &amp; ICU</div>
+      <div id="objective-text">Search Emergency (ER) for Basement Key.</div>
+      <div id="inv-strip">No Key Items</div>
+    </div>
+    <button id="btn-pause">PAUSE</button>
+  </div>
+
+  <div id="vitals-hud">
+    <div class="bar-row">
+      <span class="bar-icon">💡</span>
+      <div class="bar-track"><div id="battery-fill"></div></div>
+    </div>
+    <div class="bar-row">
+      <span class="bar-icon">⚡</span>
+      <div class="bar-track"><div id="stamina-fill"></div></div>
+    </div>
+    <div id="health-val">+ 100</div>
+  </div>
+
+  <div id="look-zone"></div>
+  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+
+  <div id="action-pad">
+    <button id="btn-interact" class="act-btn"><span>USE</span></button>
+    <button id="btn-light" class="act-btn active"><span>LIGHT</span></button>
+    <button id="btn-crouch" class="act-btn"><span>CROUCH</span></button>
+    <button id="btn-sprint" class="act-btn"><span>SPRINT</span></button>
+  </div>
+
+  <!-- Elevator Floor Selector Modal -->
+  <div id="elevator-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-title">HOSPITAL ELEVATOR</div>
+      <div class="elev-list">
+        <button class="elev-btn" data-floor="2">FLOOR 2 — Surgery, X-Ray &amp; Lab</button>
+        <button class="elev-btn" data-floor="1">FLOOR 1 — Reception, Wards &amp; ICU</button>
+        <button class="elev-btn" data-floor="0">BASEMENT — Boiler &amp; Morgue</button>
+      </div>
+      <button id="btn-elev-close" class="modal-btn" style="width:100%;">CANCEL</button>
+    </div>
+  </div>
+
+  <!-- Keypad Modal -->
+  <div id="keypad-modal" class="modal hidden">
+    <div class="modal-box">
+      <div id="keypad-title" class="modal-title">SECURITY KEYPAD</div>
+      <div id="keypad-display">----</div>
+      <div class="kp-grid">
+        <button class="kp-key" data-key="1">1</button><button class="kp-key" data-key="2">2</button><button class="kp-key" data-key="3">3</button>
+        <button class="kp-key" data-key="4">4</button><button class="kp-key" data-key="5">5</button><button class="kp-key" data-key="6">6</button>
+        <button class="kp-key" data-key="7">7</button><button class="kp-key" data-key="8">8</button><button class="kp-key" data-key="9">9</button>
+        <button class="kp-key" data-key="CLR">CLR</button><button class="kp-key" data-key="0">0</button><button class="kp-key" data-key="ENT">OK</button>
+      </div>
+      <button class="kp-key modal-btn" data-key="ESC" style="width:100%;margin-top:10px;">CANCEL</button>
+    </div>
+  </div>
+
+  <!-- Fuse Box Puzzle Modal -->
+  <div id="fuse-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-title">GENERATOR BREAKER PANEL</div>
+      <div id="fuse-status" style="font-size:13px;color:#f6c46d;margin-bottom:8px;">Fuses: 0/2</div>
+      <div id="fuse-seq-display" style="font-size:12px;color:#b8d6d2;margin-bottom:10px;">Switch Sequence: _ _ _ (Hint: I → III → II)</div>
+      <div class="fuse-row">
+        <button class="fuse-switch" data-sw="I">I</button>
+        <button class="fuse-switch" data-sw="II">II</button>
+        <button class="fuse-switch" data-sw="III">III</button>
+      </div>
+      <button id="btn-fuse-close" class="modal-btn" style="width:100%;">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Lore Note Reader Modal -->
+  <div id="note-modal" class="modal hidden">
+    <div class="modal-box">
+      <div id="note-title" class="modal-title">DOCUMENT</div>
+      <div id="note-body"></div>
+      <button id="btn-note-close" class="modal-btn" style="width:100%;">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Death Screen -->
+  <div id="death-screen" class="modal hidden">
+    <div class="modal-box">
+      <h1>YOU DIED</h1>
+      <p style="font-size:13px;color:#b5bcbc;margin-bottom:18px;">The Surgeon claimed another victim.</p>
+      <button id="btn-retry" class="modal-btn" style="width:100%;background:#6b1414;border-color:#d14343;">LOAD LAST CHECKPOINT</button>
+    </div>
+  </div>
+
+  <script src="three.min.js"></script>
+  <script src="textures.js"></script>
+  <script src="audio.js"></script>
+  <script src="map.js"></script>
+  <script src="monster.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Abandoned Hospital</string>
+    <string name="game_title_main">ABANDONED</string>
+    <string name="game_title_sub">HOSPITAL</string>
+    <string name="menu_play">NEW GAME</string>
+    <string name="menu_continue">CONTINUE</string>
+    <string name="menu_settings">SETTINGS</string>
+    <string name="menu_endings">ENDINGS &amp; ARCHIVES</string>
+    <string name="menu_exit">EXIT</string>
+    <string name="pause_title">GAME PAUSED</string>
+    <string name="pause_resume">RESUME</string>
+    <string name="pause_save">SAVE CHECKPOINT</string>
+    <string name="pause_quit">MAIN MENU</string>
+</resources>

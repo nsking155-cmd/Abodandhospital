@@ -1,0 +1,6 @@
+{
+  "name": "Abandoned Hospital",
+  "description": "A 3D first-person survival horror game set in an abandoned midnight hospital with AI monster hunting, puzzles, stealth, and multiple escape endings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
